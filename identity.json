@@ -1,0 +1,11 @@
+{
+  "name": "aljovin-deang",
+  "username": "aljovin-deang",
+  "role": "Senior Data Engineer",
+  "tagline": "Building reliable data platforms, automated pipelines and LLM-ready data systems.",
+  "experience": "",
+  "location": "",
+  "contact": [
+    { "label": "GitHub", "value": "github.com/{username}", "url": "https://github.com/{username}" }
+  ]
+}

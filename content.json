@@ -1,0 +1,153 @@
+{
+  "avatar": "assets/avatar.png",
+  "ascii": { "columns": 76, "color": true, "crop_bottom": 0.22 },
+  "banner": { "colors": ["#06131f", "#0b3a5e", "#1e40af"] },
+
+  "card": {
+    "title": "{username}@github",
+    "groups": [
+      [
+        ["Name", "{name}"],
+        ["Role", "{role}"],
+        ["Experience", "{experience}"],
+        ["Location", "{location}"]
+      ],
+      [
+        ["Focus.Data", "Lakehouse, Streaming, Data Modeling"],
+        ["Focus.Automation", "Orchestration, CI/CD, IaC"],
+        ["Focus.AI", "LLM / RAG Pipelines, ML Data Infra"]
+      ],
+      [
+        ["Stack.Languages", "Python, SQL, Scala, Bash"],
+        ["Stack.Platform", "Spark, Kafka, Airflow, dbt, Snowflake"],
+        ["Stack.Cloud", "AWS, GCP, Docker, Kubernetes, Terraform"]
+      ]
+    ],
+    "contact_title": "Contact"
+  },
+
+  "skills_title": "🧰 Skills & Tools",
+  "skills": [
+    {
+      "category": "Languages",
+      "items": {
+        "Python": "devicon:python",
+        "SQL": "mdi:database#58A6FF",
+        "Scala": "devicon:scala",
+        "Java": "logos:java",
+        "Bash": "simple-icons:gnubash#4EAA25"
+      }
+    },
+    {
+      "category": "Processing & Streaming",
+      "items": {
+        "Spark": "devicon:apachespark",
+        "Kafka": "simple-icons:apachekafka#E6EDF3",
+        "Flink": "simple-icons:apacheflink#E6526F",
+        "dbt": "devicon:dbt",
+        "Trino": "thesvg-color:trino",
+        "Polars": "simple-icons:polars#3B9DFF",
+        "Airbyte": "logos:airbyte-icon",
+        "Fivetran": "thesvg-color:fivetran"
+      }
+    },
+    {
+      "category": "Warehouse & Lakehouse",
+      "items": {
+        "Snowflake": "logos:snowflake-icon",
+        "BigQuery": "thesvg-color:google-bigquery",
+        "Redshift": "logos:aws-redshift",
+        "Databricks": "devicon:databricks",
+        "PostgreSQL": "devicon:postgresql",
+        "Iceberg": "tabler:iceberg#5BC0EB",
+        "Delta Lake": "tabler:delta#00ADD4",
+        "DuckDB": "logos:duckdb-icon"
+      }
+    },
+    {
+      "category": "Orchestration & Automation",
+      "items": {
+        "Airflow": "devicon:apacheairflow",
+        "Dagster": "selfhst:dagster",
+        "Prefect": "simple-icons:prefect#E6EDF3",
+        "n8n": "logos:n8n-icon",
+        "Zapier": "logos:zapier-icon",
+        "GitHub Actions": "logos:github-actions",
+        "Jenkins": "devicon:jenkins",
+        "Ansible": "simple-icons:ansible#EE0000"
+      }
+    },
+    {
+      "category": "Cloud & Infrastructure",
+      "items": {
+        "AWS": "fa6-brands:aws#FF9900",
+        "Google Cloud": "logos:google-cloud",
+        "Azure": "devicon:azure",
+        "Docker": "devicon:docker",
+        "Kubernetes": "devicon:kubernetes",
+        "Terraform": "devicon:terraform",
+        "Git": "devicon:git",
+        "Linux": "simple-icons:linux#FCC624"
+      }
+    },
+    {
+      "category": "Data Quality & Observability",
+      "items": {
+        "Great Expectations": "GX",
+        "Soda": "",
+        "OpenLineage": "OL",
+        "DataHub": "DH",
+        "Grafana": "devicon:grafana",
+        "Prometheus": "devicon:prometheus",
+        "Datadog": "devicon:datadog",
+        "OpenTelemetry": "devicon:opentelemetry"
+      }
+    },
+    {
+      "category": "AI / ML & LLM",
+      "items": {
+        "PyTorch": "devicon:pytorch",
+        "scikit-learn": "devicon:scikitlearn",
+        "MLflow": "simple-icons:mlflow#0194E2",
+        "Hugging Face": "logos:hugging-face-icon",
+        "LangChain": "simple-icons:langchain#7FC8FF",
+        "LlamaIndex": "logos:llama-index-icon",
+        "OpenAI": "simple-icons:openai#E6EDF3",
+        "Claude": "logos:claude-icon",
+        "Pinecone": "thesvg:pinecone#E6EDF3",
+        "Qdrant": "logos:qdrant-icon",
+        "Weaviate": "logos:weaviate-icon",
+        "pgvector": "PG"
+      }
+    }
+  ],
+
+  "focus_title": "🚀 Featured Engineering Focus",
+  "focus": [
+    {
+      "area": "🗄️ Data Platforms & Pipelines",
+      "build": "Batch and streaming pipelines, lakehouse and warehouse modeling, CDC ingestion, idempotent backfills, and cost-aware query tuning",
+      "tech": "Python · SQL · Spark · Kafka · dbt · Snowflake · Databricks · Iceberg"
+    },
+    {
+      "area": "⚙️ Automation & Orchestration",
+      "build": "Workflow orchestration, CI/CD for data, infrastructure as code, self-healing jobs, alerting, and low-code workflow automation",
+      "tech": "Airflow · Dagster · Terraform · Docker · Kubernetes · GitHub Actions · n8n"
+    },
+    {
+      "area": "🧠 LLM & RAG Systems",
+      "build": "Document ingestion, chunking strategies, embedding pipelines, vector search, metadata-aware retrieval, and source-grounded LLM answers",
+      "tech": "LangChain · LlamaIndex · pgvector · Pinecone · OpenAI API · Claude API · FastAPI"
+    },
+    {
+      "area": "🔍 Data Quality & Observability",
+      "build": "Data contracts, automated tests, lineage, freshness and volume monitoring, and incident alerting",
+      "tech": "dbt tests · Great Expectations · Soda · OpenLineage · Grafana"
+    },
+    {
+      "area": "🤖 ML & AI Data Infrastructure",
+      "build": "Feature pipelines, training and serving datasets, experiment tracking, LLM evaluation sets, and drift monitoring",
+      "tech": "MLflow · scikit-learn · PyTorch · Hugging Face · feature stores"
+    }
+  ]
+}
