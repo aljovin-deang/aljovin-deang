@@ -16,6 +16,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import xml.dom.minidom
 import zlib
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -349,9 +350,38 @@ def fetch_json(url):
     return None
 
 
+def read_svg_icon(path):
+    """A local SVG file as an icon → {body, viewBox, attrs}, or None (with a warning) when the file
+    is missing or cannot be inlined safely. Used for logos that no icon library carries."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        print(f"  ! icon file not found: {path.name} — falling back to a text tile")
+        return None
+    match = re.search(r"<svg\b([^>]*)>(.*)</svg>", text, re.S)
+    root, body = match.groups() if match else ("", "")
+    box = re.search(r'viewBox\s*=\s*"([^"]+)"', root)
+    size = [re.search(rf'\b{side}\s*=\s*"([\d.]+)', root) for side in ("width", "height")]
+    view_box = box.group(1) if box else f"0 0 {size[0].group(1)} {size[1].group(1)}" if all(size) else ""
+    # Editor-specific attributes (inkscape:…, serif:…) have no meaning here and would break the XML.
+    body = re.sub(r'\s[\w-]+:[\w-]+\s*=\s*"[^"]*"', "", body.replace("xlink:href=", "href="))
+    try:
+        xml.dom.minidom.parseString(f'<svg xmlns="http://www.w3.org/2000/svg">{body}</svg>')
+        usable = bool(view_box) and not UNSAFE.search(body) and "<style" not in body
+    except Exception:
+        usable = False
+    if not usable:
+        print(f"  ! {path.name} cannot be inlined safely — falling back to a text tile")
+        return None
+    # Presentation attributes on the root element apply to everything inside it, so carry them over.
+    keep = re.finditer(r'\b(?:fill|stroke|stroke-width|fill-rule|clip-rule)\s*=\s*"[^"]*"', root)
+    return {"body": body, "viewBox": view_box, "attrs": " ".join(m.group(0) for m in keep)}
+
+
 def load_icons(specs):
-    """Return {"set:name": {body, width, height}}. Icons not yet in assets/icons.json are fetched
-    from the Iconify API (one request per icon set) and cached, so later runs work offline."""
+    """Return {spec without tint: icon}. A spec is "set:name" for an Iconify icon or a path ending in
+    .svg for a local file. Iconify icons not yet in assets/icons.json are fetched (one request per
+    icon set) and cached, so later runs work offline."""
     cache = json.loads(ICON_CACHE.read_text(encoding="utf-8")) if ICON_CACHE.exists() else {}
     missing = {}
     for spec in specs:
@@ -376,7 +406,13 @@ def load_icons(specs):
             }
     if missing:
         ICON_CACHE.write_text(json.dumps(cache, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    return cache
+    icons = dict(cache)
+    for ref in {spec.split("#")[0] for spec in specs}:
+        if ref.endswith(".svg"):
+            icon = read_svg_icon(ROOT / ref)
+            if icon:
+                icons[ref] = icon
+    return icons
 
 
 def scope_ids(body, prefix):
@@ -393,10 +429,12 @@ def icon_markup(name, spec, icons, x, y, size, uid):
     icon = icons.get(ref)
     if icon:
         body = scope_ids(icon["body"], f"i{uid}-").replace("currentColor", f"#{tint}" if tint else TEXT)
-        return (f'<svg x="{x:.0f}" y="{y:.0f}" width="{size}" height="{size}" '
-                f'viewBox="0 0 {icon["width"]} {icon["height"]}">{body}</svg>')
+        view_box = icon.get("viewBox") or f'0 0 {icon["width"]} {icon["height"]}'
+        return (f'<svg x="{x:.0f}" y="{y:.0f}" width="{size}" height="{size}" viewBox="{view_box}" '
+                f'{icon.get("attrs", "")}>{body}</svg>')
     # No logo available: draw a lettered badge instead.
-    letters = spec if spec and ":" not in spec else "".join(word[0] for word in re.split(r"[\s\-/]+", name) if word)[:2]
+    custom = spec and ":" not in spec and not spec.endswith(".svg")
+    letters = spec if custom else "".join(word[0] for word in re.split(r"[\s\-/]+", name) if word)[:2]
     r, g, b = colorsys.hls_to_rgb((sum(map(ord, name)) * 37 % 360) / 360, 0.36, 0.42)
     return (f'<rect x="{x:.0f}" y="{y:.0f}" width="{size}" height="{size}" rx="{size / 4:.0f}" '
             f'fill="#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}"/>'
@@ -408,22 +446,33 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-def build_icon_row(group, per_line=12):
-    """One skill category as a strip of icon-only tiles, wrapping after `per_line`. The category
-    name is a heading in the README, and the tool names go into the image's alt text."""
+def wrap_label(name, limit):
+    """Split a long label at the space nearest its middle; short or unbreakable labels stay on one line."""
+    spaces = [i for i, char in enumerate(name) if char == " "]
+    if len(name) <= limit or not spaces:
+        return [name]
+    cut = min(spaces, key=lambda i: abs(i - len(name) / 2))
+    return [name[:cut], name[cut + 1:]]
+
+
+def build_icon_row(group, per_line=10):
+    """One skill category as a strip of tiles, wrapping after `per_line`. Each tile holds the icon with
+    its name in small type underneath; the name sits inside the dark tile so it stays readable on
+    both light and dark pages. The category name itself is a heading in the README."""
     items = list(group["items"].items())
     icons = load_icons([spec for _, spec in items])
-    tile, gap, icon_size = 48, 8, 30
+    tile, gap, icon_size = 72, 8, 30
     columns, rows = min(per_line, len(items)), -(-len(items) // per_line)
     body = []
     for index, (name, spec) in enumerate(items):
         x, y = (index % per_line) * (tile + gap), (index // per_line) * (tile + gap)
-        if spec.split("#")[0] in icons:
-            inset = (tile - icon_size) / 2
-            body.append(f'<rect x="{x}" y="{y}" width="{tile}" height="{tile}" rx="12" fill="{TILE}"/>')
-            body.append(icon_markup(name, spec, icons, x + inset, y + inset, icon_size, index))
-        else:
-            body.append(icon_markup(name, spec, icons, x, y, tile, index))  # lettered tile fills the square
+        label = wrap_label(name, 12)
+        label_size = min(10.5, (tile - 8) / (0.56 * max(map(len, label))))
+        body.append(f'<rect x="{x}" y="{y}" width="{tile}" height="{tile}" rx="12" fill="{TILE}"/>')
+        body.append(icon_markup(name, spec, icons, x + (tile - icon_size) / 2, y + (11 if len(label) == 1 else 7), icon_size, index))
+        for line_index, line in enumerate(label):
+            baseline = y + (60 if len(label) == 1 else 50 + line_index * 12)
+            body.append(f'<text x="{x + tile / 2:.0f}" y="{baseline}" font-size="{label_size:.1f}" fill="{TEXT}">{escape(line)}</text>')
     return "\n".join([
         svg_open(columns * (tile + gap) - gap, rows * (tile + gap) - gap, f'{group["category"]}: {", ".join(group["items"])}'),
         f'<g font-family="{SANS}" text-anchor="middle">',

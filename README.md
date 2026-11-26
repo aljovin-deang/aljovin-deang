@@ -43,10 +43,16 @@
   <img src="assets/skills-orchestration-automation.svg" alt="Airflow, Dagster, Prefect, n8n, Zapier, GitHub Actions, Jenkins, Ansible" />
 </p>
 
-#### AI / ML & LLM
+#### LLM & RAG
 
 <p>
-  <img src="assets/skills-ai-ml-llm.svg" alt="LangChain, LlamaIndex, OpenAI, Claude, pgvector, Pinecone, Qdrant, Weaviate, MLflow, Hugging Face, PyTorch, scikit-learn" />
+  <img src="assets/skills-llm-rag.svg" alt="LangChain, LlamaIndex, OpenAI, Claude, pgvector, Pinecone, Qdrant, Weaviate" />
+</p>
+
+#### AI / ML
+
+<p>
+  <img src="assets/skills-ai-ml.svg" alt="MLflow, Hugging Face, PyTorch, scikit-learn" />
 </p>
 
 ## 🚀 Featured Engineering Focus

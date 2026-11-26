@@ -72,10 +72,10 @@
     {
       "category": "Data Quality & Observability",
       "items": {
-        "Great Expectations": "GX",
+        "Great Expectations": "assets/logos/great-expectations.svg",
         "Soda": "",
-        "OpenLineage": "OL",
-        "DataHub": "DH",
+        "OpenLineage": "assets/logos/openlineage.svg",
+        "DataHub": "assets/logos/datahub.svg",
         "Grafana": "devicon:grafana",
         "Prometheus": "devicon:prometheus",
         "Datadog": "devicon:datadog",
@@ -96,7 +96,7 @@
       }
     },
     {
-      "category": "AI / ML & LLM",
+      "category": "LLM & RAG",
       "items": {
         "LangChain": "simple-icons:langchain#7FC8FF",
         "LlamaIndex": "logos:llama-index-icon",
@@ -105,7 +105,12 @@
         "pgvector": "PG",
         "Pinecone": "thesvg:pinecone#E6EDF3",
         "Qdrant": "logos:qdrant-icon",
-        "Weaviate": "logos:weaviate-icon",
+        "Weaviate": "logos:weaviate-icon"
+      }
+    },
+    {
+      "category": "AI / ML",
+      "items": {
         "MLflow": "simple-icons:mlflow#0194E2",
         "Hugging Face": "logos:hugging-face-icon",
         "PyTorch": "devicon:pytorch",
