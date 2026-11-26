@@ -5,8 +5,8 @@
   "role": "Senior Data Engineer",
   "tagline": "Building reliable data platforms, automated pipelines and LLM-ready data systems.",
   "contact": [
-    { "label": "Gmail", "value": "aljovind08@gmail.com", "url": "mailto:aljovind08@gmail.com" },
-    { "label": "Phone", "value": "+63 9569249234" },
-    { "label": "LinkedIn", "value": "https://www.linkedin.com/in/aljovin-d-9941ba452/", "url": "https://www.linkedin.com/in/aljovin-d-9941ba452/" }
+    { "label": "Gmail", "icon": "logos:google-gmail", "value": "aljovind08@gmail.com", "url": "mailto:aljovind08@gmail.com" },
+    { "label": "Phone", "icon": "mdi:phone#3FB950", "value": "+63 9569249234" },
+    { "label": "LinkedIn", "icon": "logos:linkedin-icon", "value": "https://www.linkedin.com/in/aljovin-d-9941ba452/", "url": "https://www.linkedin.com/in/aljovin-d-9941ba452/" }
   ]
 }

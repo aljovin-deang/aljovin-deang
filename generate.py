@@ -262,9 +262,16 @@ def build_intro(identity, content):
 
     pad, gap = 24, 30
     size, advance, leading = 14, 8.4, 20
-    label_width = max((len(item["label"]) for item in contact), default=0) + 2
-    columns = max([card.get("columns", 62)] + [label_width + len(item["value"]) for item in contact])
     body, strong, label, link = paint(TEXT), paint("#ffffff", bold=True), paint(KEY), paint(VALUE)
+
+    # Icons for the heading and the contact rows. A contact row shows its icon in place of the
+    # "Label:" text; if any row has no usable icon, every row keeps its text label so they stay aligned.
+    heading_icon = card.get("heading_icon", "")
+    icons = load_icons([spec for spec in [heading_icon] + [item.get("icon", "") for item in contact] if spec])
+    contact_icons = bool(contact) and all(item.get("icon", "").split("#")[0] in icons for item in contact)
+    value_col = 3 if contact_icons else max((len(item["label"]) for item in contact), default=0) + 2
+    contact_leading = 24 if contact_icons else leading
+    columns = max([card.get("columns", 62)] + [value_col + len(item["value"]) for item in contact])
 
     # Text rows of the right-hand block as (offset from its top, cells); the heading takes the first 50px.
     rows, y = [], 50
@@ -274,11 +281,12 @@ def build_intro(identity, content):
             rows.append((y, [(col, char, strong if bold else body) for col, char, bold in line]))
             y += leading
     y += 12 if contact else 0
+    contact_top = y
     for item in contact:
-        cells = [(col, char, label) for col, char in enumerate(item["label"] + ":")]
-        cells += [(label_width + col, char, link) for col, char in enumerate(item["value"]) if char != " "]
-        rows.append((y, cells))
-        y += leading
+        cells = [] if contact_icons else [(col, char, label) for col, char in enumerate(item["label"] + ":")]
+        cells += [(value_col + col, char, link) for col, char in enumerate(item["value"]) if char != " "]
+        rows.append((y + (contact_leading - leading) / 2, cells))
+        y += contact_leading
     info_height = y
 
     art_width = 380
@@ -302,10 +310,9 @@ def build_intro(identity, content):
 
     info_x = pad + art_width + gap
     info_top = pad + (inner - info_height) / 2
-    heading_x, icon = info_x, card.get("heading_icon", "")
-    icons = load_icons([icon]) if icon else {}
-    if icon.split("#")[0] in icons:
-        out.append(icon_markup("", icon, icons, info_x, info_top, 26, "h"))
+    heading_x = info_x
+    if heading_icon.split("#")[0] in icons:
+        out.append(icon_markup("", heading_icon, icons, info_x, info_top, 26, "h"))
         heading_x += 36
     out.append(f'<text x="{heading_x:.1f}" y="{info_top + 21:.1f}" font-size="21" font-weight="700" fill="#ffffff" '
                f'text-anchor="start">{escape(card["heading"])}</text>')
@@ -313,6 +320,10 @@ def build_intro(identity, content):
                f'y2="{info_top + 37.5:.1f}" stroke="{BORDER}"/>')
     for offset, cells in rows:
         out.append(text_row(info_x, info_top + offset + 0.72 * leading, advance, size, cells))
+    if contact_icons:
+        for index, item in enumerate(contact):
+            icon_top = info_top + contact_top + index * contact_leading + (contact_leading - 18) / 2
+            out.append(icon_markup("", item["icon"], icons, info_x, icon_top, 18, f"c{index}"))
 
     out.append("</g></svg>")
     return "\n".join(out) + "\n"
