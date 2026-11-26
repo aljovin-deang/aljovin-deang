@@ -4,7 +4,7 @@
 Inputs    identity.json      constants: name, role, contact details
           content.json       summary text, skills and tools, focus table, look
           assets/avatar.png  portrait that becomes the ASCII art
-Outputs   README.md, assets/{header,intro,skills,tools}.svg and one assets/connect-*.svg per contact icon
+Outputs   README.md, assets/{header,intro}.svg and one assets/skills-*.svg per skill category
 
 Run:      python3 generate.py        (standard library only)
 """
@@ -25,8 +25,8 @@ ASSETS = ROOT / "assets"
 ICON_CACHE = ASSETS / "icons.json"
 
 # GitHub-dark palette shared by every generated image.
-PAGE, PANEL, BORDER = "#0d1117", "#161b22", "#30363d"
-TEXT, MUTED = "#c9d1d9", "#8b949e"
+PANEL, BORDER, TILE = "#161b22", "#30363d", "#242938"
+TEXT = "#c9d1d9"
 MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono','DejaVu Sans Mono',monospace"
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Ubuntu,Helvetica,Arial,sans-serif"
 
@@ -252,10 +252,11 @@ def build_header(identity, colors):
     return "\n".join(out) + "\n"
 
 
-# ── intro card: ASCII portrait + written summary ─────────────────────────────
+# ── intro card: ASCII portrait + written summary + contact icons ─────────────
 
 def build_intro(identity, content):
     card, ascii_cfg = content["card"], content.get("ascii", {})
+    contact = [item for item in identity["contact"] if item.get("icon")]
     art_columns = ascii_cfg.get("columns", 72)
     art = ascii_art(ROOT / content["avatar"], art_columns, ascii_cfg.get("color", True), ascii_cfg.get("crop_bottom", 0.0))
 
@@ -271,7 +272,8 @@ def build_intro(identity, content):
         for line in wrap_rich(paragraph, columns):
             rows.append((y, [(col, char, strong if bold else body) for col, char, bold in line]))
             y += leading
-    info_height = y
+    connect_top = y + 14  # the "connect" block: small heading, rule, then the contact icons centred
+    info_height = connect_top + 68 if contact else y
 
     art_width = 380
     art_advance = art_width / art_columns
@@ -294,17 +296,33 @@ def build_intro(identity, content):
 
     info_x = pad + art_width + gap
     info_top = pad + (inner - info_height) / 2
-    heading_x, heading_icon = info_x, card.get("heading_icon", "")
-    icons = load_icons([heading_icon]) if heading_icon else {}
+    heading_x, heading_icon, connect_icon = info_x, card.get("heading_icon", ""), card.get("connect_icon", "")
+    icons = load_icons([spec for spec in [heading_icon, connect_icon] + [item["icon"] for item in contact] if spec])
+    block_width = columns * advance
     if heading_icon.split("#")[0] in icons:
         out.append(icon_markup("", heading_icon, icons, info_x, info_top, 26, "h"))
         heading_x += 36
     out.append(f'<text x="{heading_x:.1f}" y="{info_top + 21:.1f}" font-size="21" font-weight="700" fill="#ffffff" '
                f'text-anchor="start">{escape(card["heading"])}</text>')
-    out.append(f'<line x1="{info_x:.1f}" y1="{info_top + 37.5:.1f}" x2="{info_x + columns * advance:.1f}" '
+    out.append(f'<line x1="{info_x:.1f}" y1="{info_top + 37.5:.1f}" x2="{info_x + block_width:.1f}" '
                f'y2="{info_top + 37.5:.1f}" stroke="{BORDER}"/>')
     for offset, cells in rows:
         out.append(text_row(info_x, info_top + offset + 0.72 * leading, advance, size, cells))
+
+    if contact:
+        top, title_x = info_top + connect_top, info_x
+        if connect_icon.split("#")[0] in icons:
+            out.append(icon_markup("", connect_icon, icons, info_x, top, 20, "c"))
+            title_x += 28
+        out.append(f'<text x="{title_x:.1f}" y="{top + 15.5:.1f}" font-size="16" font-weight="700" fill="#ffffff" '
+                   f'text-anchor="start">{escape(card.get("connect_heading", "Connect"))}</text>')
+        out.append(f'<line x1="{info_x:.1f}" y1="{top + 28.5:.1f}" x2="{info_x + block_width:.1f}" '
+                   f'y2="{top + 28.5:.1f}" stroke="{BORDER}"/>')
+        mark, spacing = 28, 26
+        x = info_x + (block_width - len(contact) * mark - (len(contact) - 1) * spacing) / 2
+        for index, item in enumerate(contact):
+            out.append(icon_markup(item["label"], item["icon"], icons, x, top + 40, mark, f"k{index}"))
+            x += mark + spacing
 
     out.append("</g></svg>")
     return "\n".join(out) + "\n"
@@ -382,119 +400,80 @@ def icon_markup(name, spec, icons, x, y, size, uid):
     # No logo available: draw a lettered badge instead.
     letters = spec if spec and ":" not in spec else "".join(word[0] for word in re.split(r"[\s\-/]+", name) if word)[:2]
     r, g, b = colorsys.hls_to_rgb((sum(map(ord, name)) * 37 % 360) / 360, 0.36, 0.42)
-    return (f'<rect x="{x:.0f}" y="{y:.0f}" width="{size}" height="{size}" rx="10" '
+    return (f'<rect x="{x:.0f}" y="{y:.0f}" width="{size}" height="{size}" rx="{size / 4:.0f}" '
             f'fill="#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}"/>'
-            f'<text x="{x + size / 2:.0f}" y="{y + size / 2 + 5.5:.1f}" font-size="15" font-weight="700" '
+            f'<text x="{x + size / 2:.0f}" y="{y + size * 0.63:.1f}" font-size="{size * 0.36:.0f}" font-weight="700" '
             f'fill="#ffffff">{escape(letters.upper())}</text>')
 
 
-def wrap_label(name, limit):
-    """Split a long label at the space nearest its middle; short or unbreakable labels stay on one line."""
-    spaces = [i for i, char in enumerate(name) if char == " "]
-    if len(name) <= limit or not spaces:
-        return [name]
-    cut = min(spaces, key=lambda i: abs(i - len(name) / 2))
-    return [name[:cut], name[cut + 1:]]
+def slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-def build_grid(groups, label):
-    """A panel of icon tiles. Each group is {"items": {name: icon}} plus an optional "category" caption."""
-    icons = load_icons([spec for group in groups for spec in group["items"].values()])
-    columns, tile_w, tile_h, gap, pad, icon_size = 8, 96, 88, 10, 22, 40
-    width = 2 * pad + columns * tile_w + (columns - 1) * gap
-    body, y, uid = [], pad, 0
-    for group in groups:
-        if group.get("category"):
-            body.append(f'<text x="{pad}" y="{y + 11}" font-size="11.5" font-weight="600" fill="{MUTED}" '
-                        f'text-anchor="start" letter-spacing="1.2">{escape(group["category"].upper())}</text>')
-            y += 24
-        for index, (name, spec) in enumerate(group["items"].items()):
-            tx = pad + (index % columns) * (tile_w + gap)
-            ty = y + (index // columns) * (tile_h + gap)
-            label = wrap_label(name, 15)
-            label_size = min(12, (tile_w - 10) / (0.58 * max(map(len, label))))
-            body.append(f'<rect x="{tx}" y="{ty}" width="{tile_w}" height="{tile_h}" rx="10" fill="{PANEL}" stroke="{BORDER}"/>')
-            body.append(icon_markup(name, spec, icons, tx + (tile_w - icon_size) / 2, ty + (14 if len(label) == 1 else 9), icon_size, uid))
-            for line_index, line in enumerate(label):
-                baseline = ty + (73 if len(label) == 1 else 63 + line_index * 13)
-                body.append(f'<text x="{tx + tile_w / 2:.0f}" y="{baseline}" font-size="{label_size:.1f}" fill="{TEXT}">{escape(line)}</text>')
-            uid += 1
-        rows = -(-len(group["items"]) // columns)
-        y += rows * (tile_h + gap) - gap + 22
-    height = y - 22 + pad
-    names = ", ".join(name for group in groups for name in group["items"])
+def build_icon_row(group, per_line=12):
+    """One skill category as a strip of icon-only tiles, wrapping after `per_line`. The category
+    name is a heading in the README, and the tool names go into the image's alt text."""
+    items = list(group["items"].items())
+    icons = load_icons([spec for _, spec in items])
+    tile, gap, icon_size = 48, 8, 30
+    columns, rows = min(per_line, len(items)), -(-len(items) // per_line)
+    body = []
+    for index, (name, spec) in enumerate(items):
+        x, y = (index % per_line) * (tile + gap), (index // per_line) * (tile + gap)
+        if spec.split("#")[0] in icons:
+            inset = (tile - icon_size) / 2
+            body.append(f'<rect x="{x}" y="{y}" width="{tile}" height="{tile}" rx="12" fill="{TILE}"/>')
+            body.append(icon_markup(name, spec, icons, x + inset, y + inset, icon_size, index))
+        else:
+            body.append(icon_markup(name, spec, icons, x, y, tile, index))  # lettered tile fills the square
     return "\n".join([
-        svg_open(width, height, f"{label}: {names}"),
-        f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" fill="{PAGE}" stroke="{BORDER}"/>',
+        svg_open(columns * (tile + gap) - gap, rows * (tile + gap) - gap, f'{group["category"]}: {", ".join(group["items"])}'),
         f'<g font-family="{SANS}" text-anchor="middle">',
         *body,
         "</g></svg>",
     ]) + "\n"
 
 
-# ── contact icons and README ─────────────────────────────────────────────────
+# ── README ───────────────────────────────────────────────────────────────────
 
-def connect_file(item):
-    return "connect-" + re.sub(r"[^a-z0-9]+", "-", item["label"].lower()).strip("-") + ".svg"
-
-
-def build_connect_icons(contact):
-    """One standalone icon image per contact entry → {path: svg}. Entries without a usable icon get none."""
-    icons = load_icons([item["icon"] for item in contact if item.get("icon")])
-    return {
-        ASSETS / connect_file(item): svg_open(48, 48, item["label"]) + icon_markup("", item["icon"], icons, 0, 0, 48, f"k{index}") + "</svg>\n"
-        for index, item in enumerate(contact) if item.get("icon", "").split("#")[0] in icons
-    }
+def skills_file(group):
+    return f"skills-{slug(group['category'])}.svg"
 
 
-def build_readme(identity, content, connect_files):
+def build_readme(identity, content):
     def cell(text):
         return text.replace("|", "\\|")
 
-    def grid_section(title, image, label, groups):
-        names = attr(", ".join(name for group in groups for name in group["items"]))
-        return [f"## {title}", f'<p align="center">\n  <img src="assets/{image}" width="100%" alt="{label}: {names}" />\n</p>']
-
     card = content["card"]
     header_alt = attr(" — ".join(filter(None, [identity["name"], identity["role"], identity.get("tagline", "")])))
-    def connect_link(item):
-        # Icon only; the value stays available as alt text and hover title. Falls back to the label as text.
-        text = attr(f'{item["label"]}: {item["value"]}')
-        inner = (f'<img src="assets/{connect_file(item)}" width="40" height="40" alt="{text}" title="{text}" />'
-                 if connect_file(item) in connect_files else escape(item["label"]))
-        return f'<a href="{attr(item["url"])}">{inner}</a>' if item.get("url") else inner
-
     # The card is an image, so its full text goes into the alt attribute for screen readers and search.
-    intro_alt = attr(" ".join([card["heading"] + "."] + [paragraph.replace("**", "") for paragraph in card["summary"]]))
+    intro_alt = attr(" ".join([card["heading"] + "."] + [paragraph.replace("**", "") for paragraph in card["summary"]]
+                              + [f'{item["label"]}: {item["value"]}.' for item in identity["contact"]]))
     parts = [
         "<!-- Generated by generate.py from identity.json and content.json. Edit those files, then re-run it. -->",
         f'<p align="center">\n  <img src="assets/header.svg" width="100%" alt="{header_alt}" />\n'
         f'  <img src="assets/intro.svg" width="100%" alt="{intro_alt}" />\n</p>',
     ]
-    parts += grid_section(content.get("skills_title", "Skills"), "skills.svg", "Skills", content["skills"])
-    parts += grid_section(content.get("tools_title", "Tools"), "tools.svg", "Tools", content["tools"])
+    parts.append(f'## {content.get("skills_title", "Skills & Tools")}')
+    for group in content["skills"]:
+        names = attr(", ".join(group["items"]))
+        parts += [f'#### {group["category"]}', f'<p>\n  <img src="assets/{skills_file(group)}" alt="{names}" />\n</p>']
     parts += [
         f'## {content.get("focus_title", "Engineering Focus")}',
         "\n".join(["| Area | What I Build | Technologies |", "| --- | --- | --- |"]
                   + [f'| **{cell(row["area"])}** | {cell(row["build"])} | {cell(row["tech"])} |' for row in content["focus"]]),
     ]
-    if identity["contact"]:
-        row = "\n  &nbsp;&nbsp;&nbsp;&nbsp;\n  ".join(connect_link(item) for item in identity["contact"])
-        parts += ["---", f'## {content.get("connect_title", "Connect")}', f'<p align="center">\n  {row}\n</p>']
     return "\n\n".join(parts) + "\n"
 
 
 def main():
     identity, content = load_config()
     ASSETS.mkdir(exist_ok=True)
-    connect_icons = build_connect_icons(identity["contact"])
     outputs = {
         ASSETS / "header.svg": build_header(identity, content.get("banner", {}).get("colors", ["#06131f", "#0b3a5e", "#1e40af"])),
         ASSETS / "intro.svg": build_intro(identity, content),
-        ASSETS / "skills.svg": build_grid(content["skills"], "Skills"),
-        ASSETS / "tools.svg": build_grid(content["tools"], "Tools"),
-        **connect_icons,
-        ROOT / "README.md": build_readme(identity, content, {path.name for path in connect_icons}),
+        **{ASSETS / skills_file(group): build_icon_row(group) for group in content["skills"]},
+        ROOT / "README.md": build_readme(identity, content),
     }
     for path, text in outputs.items():
         path.write_text(text, encoding="utf-8")

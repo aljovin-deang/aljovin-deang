@@ -7,6 +7,8 @@
     "heading": "Hey, I'm {first_name}",
     "heading_icon": "twemoji:waving-hand",
     "columns": 62,
+    "connect_heading": "Let's Connect",
+    "connect_icon": "twemoji:handshake",
     "summary": [
       "I'm a **{role}** who designs, builds and operates production data platforms, with recent focus on **lakehouse architecture, streaming pipelines, data quality, workflow automation, and LLM / RAG data systems**.",
       "I build data systems that turn raw business data into trusted datasets for analytics and AI: batch and streaming ingestion, CDC, dimensional modeling, idempotent orchestrated pipelines, automated testing, and cost-aware warehouse tuning.",
@@ -14,7 +16,7 @@
     ]
   },
 
-  "skills_title": "💡 Skills",
+  "skills_title": "🧰 Skills & Tools",
   "skills": [
     {
       "category": "Languages",
@@ -27,58 +29,75 @@
         "JavaScript": "devicon:javascript",
         "Bash": "simple-icons:gnubash#4EAA25"
       }
-    }
-  ],
-
-  "tools_title": "🧰 Tools",
-  "tools": [
+    },
     {
+      "category": "Processing & Streaming",
       "items": {
         "Spark": "devicon:apachespark",
         "Kafka": "simple-icons:apachekafka#E6EDF3",
+        "Flink": "simple-icons:apacheflink#E6526F",
         "dbt": "devicon:dbt",
+        "Trino": "thesvg-color:trino",
+        "Polars": "simple-icons:polars#3B9DFF",
+        "Airbyte": "logos:airbyte-icon",
+        "Fivetran": "thesvg-color:fivetran"
+      }
+    },
+    {
+      "category": "Warehouse & Lakehouse",
+      "items": {
         "Snowflake": "logos:snowflake-icon",
-        "Databricks": "devicon:databricks",
         "BigQuery": "thesvg-color:google-bigquery",
         "Redshift": "logos:aws-redshift",
+        "Databricks": "devicon:databricks",
         "PostgreSQL": "devicon:postgresql",
-
+        "Iceberg": "tabler:iceberg#5BC0EB",
+        "Delta Lake": "tabler:delta#00ADD4",
+        "DuckDB": "logos:duckdb-icon"
+      }
+    },
+    {
+      "category": "Cloud & Infrastructure",
+      "items": {
         "AWS": "fa6-brands:aws#FF9900",
         "Google Cloud": "logos:google-cloud",
         "Azure": "devicon:azure",
-        "Iceberg": "tabler:iceberg#5BC0EB",
-        "Delta Lake": "tabler:delta#00ADD4",
-        "Trino": "thesvg-color:trino",
-        "Flink": "simple-icons:apacheflink#E6526F",
-        "DuckDB": "logos:duckdb-icon",
-
-        "Polars": "simple-icons:polars#3B9DFF",
-        "Airbyte": "logos:airbyte-icon",
-        "Fivetran": "thesvg-color:fivetran",
+        "Docker": "devicon:docker",
+        "Kubernetes": "devicon:kubernetes",
+        "Terraform": "devicon:terraform",
+        "Git": "devicon:git",
+        "Linux": "simple-icons:linux#FCC624"
+      }
+    },
+    {
+      "category": "Data Quality & Observability",
+      "items": {
         "Great Expectations": "GX",
         "Soda": "",
         "OpenLineage": "OL",
         "DataHub": "DH",
         "Grafana": "devicon:grafana",
-
         "Prometheus": "devicon:prometheus",
         "Datadog": "devicon:datadog",
-        "OpenTelemetry": "devicon:opentelemetry",
+        "OpenTelemetry": "devicon:opentelemetry"
+      }
+    },
+    {
+      "category": "Orchestration & Automation",
+      "items": {
         "Airflow": "devicon:apacheairflow",
         "Dagster": "selfhst:dagster",
         "Prefect": "simple-icons:prefect#E6EDF3",
-        "Docker": "devicon:docker",
-        "Kubernetes": "devicon:kubernetes",
-
-        "Terraform": "devicon:terraform",
-        "GitHub Actions": "logos:github-actions",
-        "Jenkins": "devicon:jenkins",
-        "Git": "devicon:git",
-        "Ansible": "simple-icons:ansible#EE0000",
         "n8n": "logos:n8n-icon",
         "Zapier": "logos:zapier-icon",
-        "Linux": "simple-icons:linux#FCC624",
-
+        "GitHub Actions": "logos:github-actions",
+        "Jenkins": "devicon:jenkins",
+        "Ansible": "simple-icons:ansible#EE0000"
+      }
+    },
+    {
+      "category": "AI / ML & LLM",
+      "items": {
         "LangChain": "simple-icons:langchain#7FC8FF",
         "LlamaIndex": "logos:llama-index-icon",
         "OpenAI": "simple-icons:openai#E6EDF3",
@@ -87,7 +106,6 @@
         "Pinecone": "thesvg:pinecone#E6EDF3",
         "Qdrant": "logos:qdrant-icon",
         "Weaviate": "logos:weaviate-icon",
-
         "MLflow": "simple-icons:mlflow#0194E2",
         "Hugging Face": "logos:hugging-face-icon",
         "PyTorch": "devicon:pytorch",
@@ -97,7 +115,6 @@
   ],
 
   "focus_title": "🚀 Featured Engineering Focus",
-  "connect_title": "🤝 Let's Connect",
   "focus": [
     {
       "area": "🗄️ Data Platforms & Pipelines",
