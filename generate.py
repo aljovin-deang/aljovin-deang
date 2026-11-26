@@ -272,7 +272,7 @@ def build_intro(identity, content):
         for line in wrap_rich(paragraph, columns):
             rows.append((y, [(col, char, strong if bold else body) for col, char, bold in line]))
             y += leading
-    connect_top = y + 14  # the "connect" block: small heading, rule, then the contact icons centred
+    connect_top = y + 14  # the "connect" block: small heading, rule, then the contact icons
     info_height = connect_top + 68 if contact else y
 
     art_width = 380
@@ -318,11 +318,9 @@ def build_intro(identity, content):
                    f'text-anchor="start">{escape(card.get("connect_heading", "Connect"))}</text>')
         out.append(f'<line x1="{info_x:.1f}" y1="{top + 28.5:.1f}" x2="{info_x + block_width:.1f}" '
                    f'y2="{top + 28.5:.1f}" stroke="{BORDER}"/>')
-        mark, spacing = 28, 26
-        x = info_x + (block_width - len(contact) * mark - (len(contact) - 1) * spacing) / 2
-        for index, item in enumerate(contact):
-            out.append(icon_markup(item["label"], item["icon"], icons, x, top + 40, mark, f"k{index}"))
-            x += mark + spacing
+        mark, spacing = 28, 22
+        for index, item in enumerate(contact):  # left-aligned under the heading
+            out.append(icon_markup(item["label"], item["icon"], icons, info_x + index * (mark + spacing), top + 40, mark, f"k{index}"))
 
     out.append("</g></svg>")
     return "\n".join(out) + "\n"
