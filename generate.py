@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Build the GitHub profile README and its images.
 
-Inputs    identity.json      constants: name, role, contact details
-          content.json       card lines, skills grid, focus table, look
+Inputs    identity.json      constants: name, role, location, contact details
+          content.json       summary text, skills and tools, focus table, look
           assets/avatar.png  portrait that becomes the ASCII art
-Outputs   README.md, assets/header.svg, assets/intro.svg, assets/skills.svg
+Outputs   README.md and assets/{header,intro,skills,tools}.svg
 
 Run:      python3 generate.py        (standard library only)
 """
@@ -26,7 +26,7 @@ ICON_CACHE = ASSETS / "icons.json"
 
 # GitHub-dark palette shared by every generated image.
 PAGE, PANEL, BORDER = "#0d1117", "#161b22", "#30363d"
-TEXT, MUTED, FAINT = "#c9d1d9", "#8b949e", "#616e7f"
+TEXT, MUTED = "#c9d1d9", "#8b949e"
 KEY, VALUE = "#ffa657", "#a5d6ff"
 MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono','DejaVu Sans Mono',monospace"
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Ubuntu,Helvetica,Arial,sans-serif"
@@ -125,7 +125,7 @@ DENSE = RAMP[4:]      # colour mode: the colour carries the shading, so keep the
 
 
 def ascii_art(path, columns, colored, crop_bottom=0.0):
-    """Turn the avatar into rows of (column, char, fill) cells. Transparent areas produce no cells.
+    """Turn the avatar into rows of (column, char, paint) cells. Transparent areas produce no cells.
     crop_bottom trims that fraction off the bottom of the figure (e.g. 0.2 keeps head and shoulders)."""
     width, height, pixel = read_png(path)
 
@@ -166,38 +166,53 @@ def ascii_art(path, columns, colored, crop_bottom=0.0):
                 fill = TEXT
                 char = RAMP[min(9, int(luminance * coverage * 10))]
             if char != " ":
-                cells.append((col, char, fill))
+                cells.append((col, char, paint(fill)))
         art.append(cells)
     return art
 
 
 # ── SVG building blocks ──────────────────────────────────────────────────────
 
+def paint(fill, bold=False):
+    """The tspan attributes for one text style."""
+    return f'fill="{fill}"' + (' font-weight="700"' if bold else "")
+
+
 def text_row(x, y, advance, size, cells, weight="normal"):
-    """One line of grid text. Every glyph is pinned to its own column, so alignment
-    never depends on which monospace font the viewer's browser picks."""
+    """One line of grid text from (column, char, paint) cells. Every glyph is pinned to its own
+    column, so alignment never depends on which monospace font the viewer's browser picks."""
     out, current = [], None
-    for col, char, fill in cells:
-        if fill != current:
+    for col, char, style in cells:
+        if style != current:
             if current is not None:
                 out.append("</tspan>")
-            out.append(f'<tspan fill="{fill}">')
-            current = fill
+            out.append(f"<tspan {style}>")
+            current = style
         out.append(f'<tspan x="{x + (col + 0.5) * advance:.1f}">{escape(char)}</tspan>')
     if current is not None:
         out.append("</tspan>")
     return f'<text y="{y:.1f}" font-size="{size:.1f}" font-weight="{weight}">{"".join(out)}</text>'
 
 
-def cells_from(segments):
-    """[(text, fill), ...] laid out left to right → [(column, char, fill), ...] without the spaces."""
-    cells, col = [], 0
-    for text, fill in segments:
-        for char in text:
-            if char != " ":
-                cells.append((col, char, fill))
+def wrap_rich(text, width):
+    """Wrap 'plain **bold** plain' to `width` columns → lines of [(column, char, is_bold), ...]."""
+    lines, line, col, bold = [], [], 0, False
+    for word in text.split():
+        pieces = word.split("**")  # a word can switch style part-way, e.g. "**systems**."
+        if col and col + 1 + sum(map(len, pieces)) > width:
+            lines.append(line)
+            line, col = [], 0
+        elif col:
             col += 1
-    return cells
+        for index, piece in enumerate(pieces):
+            if index:
+                bold = not bold
+            for char in piece:
+                line.append((col, char, bold))
+                col += 1
+    if line:
+        lines.append(line)
+    return lines
 
 
 def attr(text):
@@ -213,58 +228,69 @@ def svg_open(width, height, label):
 # ── header banner ────────────────────────────────────────────────────────────
 
 def build_header(identity, colors):
-    width, height = 1200, 236
-    name, role = identity["name"], identity["role"]
+    name, role, tagline = identity["name"], identity["role"], identity.get("tagline", "")
+    width, height = 1200, 284 if tagline else 236
     name_size = min(70, 1050 / (0.6 * max(len(name), 1)))
     role_size = min(28, 1050 / (0.55 * max(len(role), 1)))
     stops = "".join(f'<stop offset="{i / max(len(colors) - 1, 1):.2f}" stop-color="{color}"/>'
                     for i, color in enumerate(colors))
     b = height  # the waves hang from the bottom edge
-    return "\n".join([
-        svg_open(width, height, f"{name} — {role}"),
+    out = [
+        svg_open(width, height, " — ".join(filter(None, [name, role, tagline]))),
         f'<defs><linearGradient id="sky" x1="0" y1="0" x2="1" y2="0">{stops}</linearGradient></defs>',
         f'<path d="M0 0H{width}V{b - 62}C1010 {b + 14} 820 {b - 96} 560 {b - 30}S150 {b - 4} 0 {b - 70}Z" '
         f'fill="url(#sky)" opacity="0.45"/>',
-        f'<path d="M0 0H{width}V{b - 30}C1040 {b - 96} 860 {b - 100} 640 {b - 52}S220 {b + 8} 0 {b - 44}Z" '
+        f'<path d="M0 0H{width}V{b - 40}C1040 {b - 84} 860 {b - 88} 640 {b - 48}S220 {b + 6} 0 {b - 36}Z" '
         f'fill="url(#sky)"/>',
         f'<g font-family="{SANS}" text-anchor="middle" fill="#ffffff">',
-        f'<text x="{width / 2}" y="98" font-size="{name_size:.0f}" font-weight="700">{escape(name)}</text>',
-        f'<text x="{width / 2}" y="144" font-size="{role_size:.0f}" font-weight="600" opacity="0.92">{escape(role)}</text>',
-        "</g></svg>",
-    ]) + "\n"
+        f'<text x="{width / 2}" y="100" font-size="{name_size:.0f}" font-weight="700">{escape(name)}</text>',
+        f'<text x="{width / 2}" y="146" font-size="{role_size:.0f}" font-weight="600" opacity="0.92">{escape(role)}</text>',
+    ]
+    if tagline:
+        tagline_size = min(21, 1040 / (0.5 * len(tagline)))
+        out.append(f'<text x="{width / 2}" y="184" font-size="{tagline_size:.0f}" opacity="0.85">{escape(tagline)}</text>')
+    out.append("</g></svg>")
+    return "\n".join(out) + "\n"
 
 
-# ── intro card: ASCII portrait + neofetch-style info ─────────────────────────
+# ── intro card: ASCII portrait + written summary and contact lines ───────────
 
 def build_intro(identity, content):
-    card, ascii_cfg = content["card"], content.get("ascii", {})
+    card, ascii_cfg, contact = content["card"], content.get("ascii", {}), identity["contact"]
     art_columns = ascii_cfg.get("columns", 72)
     art = ascii_art(ROOT / content["avatar"], art_columns, ascii_cfg.get("color", True), ascii_cfg.get("crop_bottom", 0.0))
 
-    # Info lines: ("title", text) | ("pair", key, value) | ("gap",)
-    lines = [("title", card["title"])]
-    # A line whose value is empty (e.g. "location": "" in identity.json) is left out.
-    groups = [[(key, value) for key, value in group if value] for group in card["groups"]]
-    for index, group in enumerate(filter(None, groups)):
-        if index:
-            lines.append(("gap",))
-        lines += [("pair", key, value) for key, value in group]
-    lines.append(("title", "- " + card.get("contact_title", "Contact")))
-    lines += [("pair", item["label"], item["value"]) for item in identity["contact"]]
-    info_columns = max([58] + [len(line[1]) + len(line[2]) + 8 for line in lines if line[0] == "pair"])
-
     pad, gap = 24, 30
-    info_size, info_advance, info_leading = 14, 8.4, 20
+    size, advance, leading = 14, 8.4, 20
+    label_width = max((len(item["label"]) for item in contact), default=0) + 2
+    columns = max([card.get("columns", 62)] + [label_width + len(item["value"]) for item in contact])
+    body, strong, label, link = paint(TEXT), paint("#ffffff", bold=True), paint(KEY), paint(VALUE)
+
+    # Text rows of the right-hand block as (offset from its top, cells); the heading takes the first 50px.
+    rows, y = [], 50
+    for index, paragraph in enumerate(card["summary"]):
+        y += 10 if index else 0
+        for line in wrap_rich(paragraph, columns):
+            rows.append((y, [(col, char, strong if bold else body) for col, char, bold in line]))
+            y += leading
+    y += 12 if contact else 0
+    for item in contact:
+        cells = [(col, char, label) for col, char in enumerate(item["label"] + ":")]
+        cells += [(label_width + col, char, link) for col, char in enumerate(item["value"]) if char != " "]
+        rows.append((y, cells))
+        y += leading
+    info_height = y
+
     art_width = 380
     art_advance = art_width / art_columns
     art_size, art_leading = art_advance / 0.6, art_advance * 2
-    art_height, info_height = len(art) * art_leading, len(lines) * info_leading
+    art_height = len(art) * art_leading
     inner = max(art_height, info_height)
-    width = pad + art_width + gap + info_columns * info_advance + pad
+    width = pad + art_width + gap + columns * advance + pad
     height = inner + 2 * pad
 
     out = [
-        svg_open(width, height, f"ASCII portrait, introduction and contact details for {identity['name']}"),
+        svg_open(width, height, f"ASCII portrait, summary and contact details for {identity['name']}"),
         f'<rect x="0.5" y="0.5" width="{width - 1:.0f}" height="{height - 1:.0f}" rx="12" fill="{PANEL}" stroke="{BORDER}"/>',
         f'<g font-family="{MONO}" text-anchor="middle">',
     ]
@@ -276,26 +302,23 @@ def build_intro(identity, content):
 
     info_x = pad + art_width + gap
     info_top = pad + (inner - info_height) / 2
-    for row, line in enumerate(lines):
-        y = info_top + (row + 0.72) * info_leading
-        if line[0] == "title":
-            cells = cells_from([(line[1], TEXT)])
-            rule_from = info_x + (len(line[1]) + 1) * info_advance
-            out.append(f'<line x1="{rule_from:.1f}" y1="{y - 4.5:.1f}" x2="{info_x + info_columns * info_advance:.1f}" '
-                       f'y2="{y - 4.5:.1f}" stroke="{FAINT}"/>')
-        elif line[0] == "pair":
-            key, value = line[1], line[2]
-            dots = "." * (info_columns - len(key) - len(value) - 5)
-            cells = cells_from([(". ", FAINT), (key, KEY), (": ", FAINT), (dots + " ", FAINT), (value, VALUE)])
-        else:
-            cells = cells_from([(".", FAINT)])
-        out.append(text_row(info_x, y, info_advance, info_size, cells))
+    heading_x, icon = info_x, card.get("heading_icon", "")
+    icons = load_icons([icon]) if icon else {}
+    if icon.split("#")[0] in icons:
+        out.append(icon_markup("", icon, icons, info_x, info_top, 26, "h"))
+        heading_x += 36
+    out.append(f'<text x="{heading_x:.1f}" y="{info_top + 21:.1f}" font-size="21" font-weight="700" fill="#ffffff" '
+               f'text-anchor="start">{escape(card["heading"])}</text>')
+    out.append(f'<line x1="{info_x:.1f}" y1="{info_top + 37.5:.1f}" x2="{info_x + columns * advance:.1f}" '
+               f'y2="{info_top + 37.5:.1f}" stroke="{BORDER}"/>')
+    for offset, cells in rows:
+        out.append(text_row(info_x, info_top + offset + 0.72 * leading, advance, size, cells))
 
     out.append("</g></svg>")
     return "\n".join(out) + "\n"
 
 
-# ── skills grid ──────────────────────────────────────────────────────────────
+# ── icons and tile grids (skills, tools) ─────────────────────────────────────
 
 UNSAFE = re.compile(r'<script|<foreignObject|\son\w+\s*=|href\s*=\s*"(?!#)', re.I)
 
@@ -382,15 +405,17 @@ def wrap_label(name, limit):
     return [name[:cut], name[cut + 1:]]
 
 
-def build_skills(groups):
+def build_grid(groups, label):
+    """A panel of icon tiles. Each group is {"items": {name: icon}} plus an optional "category" caption."""
     icons = load_icons([spec for group in groups for spec in group["items"].values()])
     columns, tile_w, tile_h, gap, pad, icon_size = 8, 96, 88, 10, 22, 40
     width = 2 * pad + columns * tile_w + (columns - 1) * gap
     body, y, uid = [], pad, 0
     for group in groups:
-        body.append(f'<text x="{pad}" y="{y + 11}" font-size="11.5" font-weight="600" fill="{MUTED}" '
-                    f'text-anchor="start" letter-spacing="1.2">{escape(group["category"].upper())}</text>')
-        y += 24
+        if group.get("category"):
+            body.append(f'<text x="{pad}" y="{y + 11}" font-size="11.5" font-weight="600" fill="{MUTED}" '
+                        f'text-anchor="start" letter-spacing="1.2">{escape(group["category"].upper())}</text>')
+            y += 24
         for index, (name, spec) in enumerate(group["items"].items()):
             tx = pad + (index % columns) * (tile_w + gap)
             ty = y + (index // columns) * (tile_h + gap)
@@ -407,7 +432,7 @@ def build_skills(groups):
     height = y - 22 + pad
     names = ", ".join(name for group in groups for name in group["items"])
     return "\n".join([
-        svg_open(width, height, f"Skills and tools: {names}"),
+        svg_open(width, height, f"{label}: {names}"),
         f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" fill="{PAGE}" stroke="{BORDER}"/>',
         f'<g font-family="{SANS}" text-anchor="middle">',
         *body,
@@ -421,23 +446,27 @@ def build_readme(identity, content):
     def cell(text):
         return text.replace("|", "\\|")
 
-    name, role = attr(identity["name"]), attr(identity["role"])
+    def grid_section(title, image, label, groups):
+        names = attr(", ".join(name for group in groups for name in group["items"]))
+        return [f"## {title}", f'<p align="center">\n  <img src="assets/{image}" width="100%" alt="{label}: {names}" />\n</p>']
+
+    card = content["card"]
+    header_alt = attr(" — ".join(filter(None, [identity["name"], identity["role"], identity.get("tagline", "")])))
     links = " &nbsp;·&nbsp; ".join(f'<a href="{attr(item["url"])}">{escape(item["label"])}</a>'
                                    for item in identity["contact"] if item.get("url"))
-    skill_names = attr(", ".join(skill for group in content["skills"] for skill in group["items"]))
+    # The card is an image, so its full text goes into the alt attribute for screen readers and search.
+    intro_alt = attr(" ".join([card["heading"] + "."] + [paragraph.replace("**", "") for paragraph in card["summary"]]
+                              + [f'{item["label"]}: {item["value"]}.' for item in identity["contact"]]))
     parts = [
         "<!-- Generated by generate.py from identity.json and content.json. Edit those files, then re-run it. -->",
-        f'<p align="center">\n  <img src="assets/header.svg" width="100%" alt="{name} — {role}" />\n</p>',
+        f'<p align="center">\n  <img src="assets/header.svg" width="100%" alt="{header_alt}" />\n'
+        f'  <img src="assets/intro.svg" width="100%" alt="{intro_alt}" />\n</p>',
     ]
-    if identity.get("tagline"):
-        parts.append(f'<p align="center"><b>{escape(identity["tagline"])}</b></p>')
-    parts.append(f'<p align="center">\n  <img src="assets/intro.svg" width="100%" '
-                 f'alt="ASCII portrait with introduction and contact details for {name}" />\n</p>')
     if links:
         parts.append(f'<p align="center">\n  {links}\n</p>')
+    parts += grid_section(content.get("skills_title", "Skills"), "skills.svg", "Skills", content["skills"])
+    parts += grid_section(content.get("tools_title", "Tools"), "tools.svg", "Tools", content["tools"])
     parts += [
-        f'## {content.get("skills_title", "Skills & Tools")}',
-        f'<p align="center">\n  <img src="assets/skills.svg" width="100%" alt="Skills and tools: {skill_names}" />\n</p>',
         f'## {content.get("focus_title", "Engineering Focus")}',
         "\n".join(["| Area | What I Build | Technologies |", "| --- | --- | --- |"]
                   + [f'| **{cell(row["area"])}** | {cell(row["build"])} | {cell(row["tech"])} |' for row in content["focus"]]),
@@ -451,7 +480,8 @@ def main():
     outputs = {
         ASSETS / "header.svg": build_header(identity, content.get("banner", {}).get("colors", ["#06131f", "#0b3a5e", "#1e40af"])),
         ASSETS / "intro.svg": build_intro(identity, content),
-        ASSETS / "skills.svg": build_skills(content["skills"]),
+        ASSETS / "skills.svg": build_grid(content["skills"], "Skills"),
+        ASSETS / "tools.svg": build_grid(content["tools"], "Tools"),
         ROOT / "README.md": build_readme(identity, content),
     }
     for path, text in outputs.items():

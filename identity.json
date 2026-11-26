@@ -1,11 +1,12 @@
 {
   "name": "aljovin-deang",
+  "first_name": "Aljovin",
   "username": "aljovin-deang",
   "role": "Senior Data Engineer",
   "tagline": "Building reliable data platforms, automated pipelines and LLM-ready data systems.",
-  "experience": "",
-  "location": "",
   "contact": [
-    { "label": "GitHub", "value": "github.com/{username}", "url": "https://github.com/{username}" }
+    { "label": "Gmail", "value": "aljovind08@gmail.com", "url": "mailto:aljovind08@gmail.com" },
+    { "label": "Phone", "value": "+63 9569249234" },
+    { "label": "LinkedIn", "value": "https://www.linkedin.com/in/aljovin-d-9941ba452/", "url": "https://www.linkedin.com/in/aljovin-d-9941ba452/" }
   ]
 }
